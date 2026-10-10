@@ -35,7 +35,7 @@ Shipping a new version to every creator shop:
 4. `release.yml` fires on the tag: it builds `launchup-sales-connector.zip` (runtime files only, allowlist asserted in the workflow), runs the `readme.txt` header lint, and attaches the zip to the GitHub release.
 5. Each creator shop then sees the update in **wp-admin → Plugins** as a normal one-click update — plugin-update-checker v5 polls the GitHub release assets, so there is no update server to host and no tokens on creator sites.
 
-## Installatie per shop (voor Lasse)
+## Installatie per shop
 
 1. Launch Hub → contact → **Deal & contract**: vul `shop_identifier` (exacte site-URL) → **API-key aanmaken** → kopieer key + ingest-URL.
 2. Shop wp-admin → Plugins → Nieuwe plugin → upload de release-zip → activeer.
