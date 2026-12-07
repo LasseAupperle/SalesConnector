@@ -66,3 +66,163 @@ Trigger types:
   that needs the spec to be understood is an unfinished label.
 - **Touches:** `plugin/specs/03-settings-admin-ui.md`, `plugin/includes/SettingsPage.php`,
   `plugin/languages/launchup-sales-connector-nl_NL.po` (+ compiled `.mo`)
+
+## 2026-12-06 · specs/07: Lasse's answers
+
+- **Type:** gap
+- **Trigger:** Launch Hub's specs/33 (Analyse page, contract 1.3) left the plugin side to a separate spec
+  (its OPEN-2) and named one known limit: the catalogue carries published products only (specs/06 §2), so a
+  product that sold and was later unpublished never gets categories, and its sales read "Geen groep" in
+  Analyse unless somebody pins a group by hand. Three questions went to Lasse on 2026-12-06.
+- **Decision:**
+  1. **Unpublished products that sold: option B.** Every product that sold in the months a push carries
+     and is not in the published list is added to the catalogue with its real WooCommerce status and its
+     categories. Launch Hub then marks it as no longer for sale (hidden from its default pricing list, no
+     longer counted as unpriced); Lasse accepted that side effect. Rejected: A (keep the limit) and C (a
+     categories-only list, which would have needed a Hub contract change).
+  2. **Build order: Launch Hub first.** The Hub's specs/33 phases and its release v1.18.0 come before
+     plugin phase P11; the plugin's P13 checks against the live Hub.
+  3. **No back-fill instruction.** The release does not ask anybody to press "Push history"; only the
+     rolling window (this month and the two before) brings sold products' categories.
+- **Rationale:** Lasse's calls; B uses the status signal the Hub was built to read (specs/06 §2: only an
+  explicit non-publish status deactivates a product), and the product's name already leaves the shop on
+  the order lines of the same months.
+- **Touches:** `plugin/specs/07-product-categories.md` (§1, §2, §3.4, §6), launch-hub `specs/33` §3.5
+
+## 2026-12-06 · specs/07: the writer's calls
+
+- **Type:** gap
+- **Trigger:** what specs/07 v0.1.0 decides that neither Lasse's answers nor the Hub's specs/33 §3.5 settle.
+- **Decision:**
+  1. Every catalogue entry always carries `categories` (an array, `[]` when none, never null): the Hub
+     replaces a product's links with what it receives, so an absent key would keep stale links.
+  2. Term names are decoded with `htmlspecialchars_decode( ..., ENT_QUOTES )`, because WordPress stores
+     `&`, `<`, `>`, `"` and `'` as entities in term names; the wp-env gate proves the round trip.
+  3. The plugin pre-checks every Hub limit, so a category never costs a whole push (`LU-SAL-004`): names
+     1 to 200 code points and at most 300 UTF-16 code units, else skipped with a local note; at most 50
+     categories per product, the lowest term ids kept, with a note.
+  4. Sold products outside the published list are ordered newest month first; the published list comes
+     first in the 500 cap, so 1.2's behaviour is unchanged for every shop under 500 published products.
+  5. The plugin version moves to 1.3.0 only in P13 (one version per delivery); P11 and P12 are pushed to
+     `main` without a release, which no shop installs.
+  6. Phase labels: P11 Sonnet (public shop data into an existing list), P12 Opus (moves specs/06 §2's
+     privacy line), P13 Opus (production).
+  7. The spec names no Launch Hub internals (tables, functions, production details): this repo is public.
+- **Rationale:** each keeps a push from failing over metadata, keeps payloads deterministic, or keeps the
+  existing behaviour where nobody asked for a change.
+- **Touches:** `plugin/specs/07-product-categories.md`
+
+## 2026-12-06 · specs/07: review pass 1
+
+- **Type:** contradiction
+- **Trigger:** the first review of specs/07 v0.1.0 (fresh Opus reviewer): 2 blockers, 5 gaps, 3
+  contradictions, 9 gate points, 10 minor. Each was checked against the code or the WooCommerce source
+  before it was applied.
+- **Decision:** applied in v0.2.0:
+  1. Blocker: WooCommerce treats an empty `include` as no filter, so a sold read on an empty id list would
+     send every unpublished product. The sold read now runs only on a non-empty list (checked per batch);
+     E16a tests it on the real path.
+  2. Blocker: `priceOf()` sends `0.0` when a variable product has no visible variations (`(float) false`),
+     which overwrites the Hub's list price; every trashed variable product hits it. `priceOf()` now
+     returns null unless the raw price is numeric (P11); E13 and E17 test it.
+  3. The Hub's cap of 500 distinct categories per push is pre-applied in `CatalogueMerge` (same rule as
+     the Hub, no warning). Sold entries keep the given order (`'orderby' => 'include'`).
+  4. Privacy: the claim "a product that sold is not an unannounced design" was wrong: staff can buy a
+     draft or private product, so a test order makes it "sold". §3.8 now states the real delta, and it goes
+     to Lasse as OPEN-2 before P12.
+  5. Correction to "the writer's calls" item 2: WordPress stores `&`, `<`, `>` as entities in a term name;
+     quotes stay as typed. The decode is unchanged (it is a superset); the spec text is corrected.
+  6. specs/06 §2 and §4 get an "Amended by specs/07" note in P12; `tests/bootstrap.php` may gain stubs
+     (additive only); the CI pin move has its own conditional scope row.
+  7. Gates: unit rows are proven by testdox method names (`test_e<n>_...`), wp-env rows by one printed line
+     per row; fix commits are allowed and the gate is the CI run of the phase's last commit; the P12 check
+     drives the real push handler and captures the sent body; a product with no category is made with
+     `wp_set_object_terms( ..., array() )` because WooCommerce assigns the default category on save.
+  8. Notes are one per category (not per product) and one cap note per push; the local PHP path is out of
+     the public spec.
+- **Rationale:** the reviewer's evidence held on every point checked; the two blockers would have caused
+  a privacy leak and wrong Hub data.
+- **Touches:** `plugin/specs/07-product-categories.md` v0.2.0
+
+## 2026-12-07 · specs/07: option A replaces option B
+
+- **Type:** contradiction
+- **Trigger:** on 2026-12-07 Lasse answered an older interview question (from 2026-11-10) with option A
+  ("published only, pin old products by hand"), which contradicts his 2026-12-06 choice of option B in
+  "specs/07: Lasse's answers". Asked which stands, he explained what he meant on 2026-12-06: a product that
+  sold and is then set to draft or private must not lose its category in Launch Hub. Old products that
+  never reached Launch Hub may be pinned by hand.
+- **What was established:** Launch Hub's specs/33 §3.5 already says "a product missing from the push keeps
+  its links". A product pushed once while published keeps its categories after it is unpublished, under
+  option A too. B only adds products that were never pushed while published (all old ones, and one
+  published and unpublished between two pushes), at the cost of a phase and a privacy delta (a staff test
+  order on an unannounced design would send its categories, price and status).
+- **Decision:** Lasse, 2026-12-07: option A. specs/07 v0.3.0:
+  1. The catalogue holds published products only, as in specs/06 §2; every entry carries `categories`.
+  2. The old P12 (sold products outside the published list) is removed with `SoldProducts`,
+     `CatalogueMerge`, the `Scheduler` change, `phase12-check.php` and the specs/06 §2/§4 amendment. The
+     release, P13 in v0.2.0, is now **P12**. Phase labels: P11 Sonnet, P12 Opus.
+  3. Kept from v0.2.0: the `priceOf()` fix (a published variable product with no visible variation hits
+     it too) and the 500 distinct categories per push cap, which moves into `CategoryList::capDistinct`
+     (P11). The copy line (OPEN-1) moves to P11 and loses its sentence about unpublished products.
+  4. Lasse, same day: the CI pins move to the newest stable pair in P11 (today WordPress 7.1.5 +
+     WooCommerce 11.3.1), unconditionally, as he asked on 2026-09-11; the floors stay 7.0 / 11.0.
+  5. These points of the 2026-12-06 entries no longer apply: "Lasse's answers" item 1 (option B) and item
+     3 (no back-fill: moot, every push carries the whole catalogue); "the writer's calls" item 4 (sold
+     order) and the P13 numbering of items 5 and 6; "review pass 1" items 1, 3 (the merge part), 4 and 6
+     (the specs/06 §2/§4 note). Everything else in those entries stands.
+- **Rationale:** A meets what Lasse needs with no extra phase, and nothing unpublished ever leaves the
+  shop.
+- **Touches:** `plugin/specs/07-product-categories.md` v0.3.0, `plugin/CLAUDE.md` (index row), launch-hub
+  `specs/33` §3.5 (v0.3.3)
+
+## 2026-12-07 · specs/07 OPEN-1: copy approved as written
+
+- **Type:** gap
+- **Trigger:** specs/07 v0.3.0 OPEN-1: the §3.6 line under the Actions card needed Lasse's approval
+  before P11.
+- **Decision:** Lasse, 2026-12-07: approved as written, English and Dutch.
+- **Rationale:** screen text is the product owner's call.
+- **Touches:** `plugin/specs/07-product-categories.md` §3.6, §6 P11, §11
+
+## 2026-12-07 · specs/07: review of v0.3.0
+
+- **Type:** contradiction
+- **Trigger:** two fresh review passes over specs/07 v0.3.0, per Lasse's review split: a Sonnet fact pass
+  (1 blocker, 3 gaps, 1 contradiction, 4 minor) and an Opus judgement pass (0 blockers, 6 gaps, 7 gate
+  points, 7 minor). The blocker and the zod claim were re-checked live before applying (WooCommerce 11.3.1
+  `WC_Post_Data::force_default_term`; zod 4.6.7 accepts 151 emoji under `max(300)`).
+- **Decision:** applied in v0.4.0:
+  1. Blocker: E8e's recipe could not work. WooCommerce re-adds the default category when
+     `wp_set_object_terms()` empties `product_cat`. E8e now clears with
+     `wp_delete_object_term_relationships()`, then `clean_post_cache()`, and asserts the precondition
+     through `wc_get_product()->get_category_ids()` (product object caching is on by default since
+     WooCommerce 11.0). This corrects item 7 of "specs/07: review pass 1" (2026-12-06), which named the
+     same recipe.
+  2. zod 4.6.7 counts code points, not UTF-16 units: the 300-unit rule and the emoji cases are removed; a
+     name of at most 200 code points always passes. Hub specs/33 §3.5 now names `btrim` and `char_length`
+     so both sides count the same way.
+  3. `categories` must always be a PHP list (`array_is_list`): a list with gaps encodes as a JSON object
+     and the Hub refuses the whole push. E3 and E11 test it; E8h and E8i check it in WordPress.
+  4. Names are read raw (`get_term()->name`); `get_term_field()` would add curly quotes. E8b uses quotes too.
+  5. Writer's call: decoding uses `html_entity_decode( ..., ENT_QUOTES | ENT_HTML5, 'UTF-8' )` instead of
+     `htmlspecialchars_decode`, so an entity a person typed (`&eacute;`) arrives as the shop shows it
+     (`é`); `&amp;amp;` still decodes once. A NUL byte inside a name is skipped (Postgres `jsonb` refuses
+     it).
+  6. Gates: the real push path (E8i) and the distinct cap in WordPress (E8j) are proven; the `.mo` line
+     (E13) is proven; E8a cannot pass without sorting; E10 first proves its fixture reaches the bug; E4
+     proves skipping comes before the cap; E8g uses a new instance; the CI grep prints the version lines
+     (tested on run 38045956828); E9 leaves the testdox list; the base is `<P11 base>`, not the spec
+     commit; no fifth test edit without Lasse's go; red first also covers `PushClientTest` on '1.3'.
+  7. The pin move is P11's first commit alone; a red run reverts it and P11 continues on the old pins
+     (the pin move becomes its own follow-up). Pin row: WordPress "Tested up to" stays 7.1, `ci.yml`
+     comments follow, `gate6.yml` is edited but not run, specs/05 line 8 is history.
+  8. Minor: specs/02 §3 (not §5) maps the LU-SAL codes; "any contract string up to 10 characters"; §0's
+     specs/00 row; the privacy wording names hidden and password-protected products; Lasse's answer of
+     2026-12-07 to the hierarchy question ("ticked ones, own name": only the categories ticked on the
+     product, each under its own name) is recorded here, because §2 quotes it.
+  Not applied: a tie-breaker in the catalogue query's order (touches specs/06's query; its own decision);
+  shipping the pin move before Hub v1.18.0 (kept inside P11, first commit).
+- **Rationale:** each point was a gate that could pass on nothing, a builder's solo call, or a push the
+  Hub would refuse.
+- **Touches:** `plugin/specs/07-product-categories.md` v0.4.0, launch-hub `specs/33` §3.5
