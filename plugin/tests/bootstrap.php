@@ -221,6 +221,8 @@ $GLOBALS['lusc_test_orders']  = array();
 function lusc_test_reset_actions(): void {
 	$GLOBALS['lusc_test_actions'] = array();
 	$GLOBALS['lusc_test_orders']  = array();
+
+	$GLOBALS['lusc_test_order_queries'] = array();
 }
 
 if ( ! function_exists( 'wp_timezone' ) ) {
@@ -318,11 +320,13 @@ if ( ! function_exists( 'wc_get_orders' ) ) {
 	/**
 	 * Order query stub: the oldest-order lookup (limit 1) gets the fake
 	 * order list; window queries return nothing in the unit environment.
+	 * Every call's arguments land in $GLOBALS['lusc_test_order_queries'].
 	 *
 	 * @param array<string, mixed> $args Query args.
 	 * @return array<int, object>
 	 */
 	function wc_get_orders( array $args = array() ) {
+		$GLOBALS['lusc_test_order_queries'][] = $args;
 		if ( 1 === ( $args['limit'] ?? 0 ) ) {
 			return $GLOBALS['lusc_test_orders'];
 		}

@@ -87,6 +87,8 @@ jobs:
         run: npx wp-env run cli wp eval-file wp-content/plugins/launchup-sales-connector/tests/cli/phase3-check.php
       - name: "Gate 4: scheduler, retry ladder, backfill (real Action Scheduler)"
         run: npx wp-env run cli wp eval-file wp-content/plugins/launchup-sales-connector/tests/cli/phase4-check.php
+      - name: "Gate F1: refunds created inside the window are never read as orders, real clock"
+        run: npx wp-env run cli wp eval-file wp-content/plugins/launchup-sales-connector/tests/cli/phasef1-check.php
       - name: "Gate 5: settings save/validate, AJAX wiring, nl_NL, footprint"
         run: npx wp-env run cli wp eval-file wp-content/plugins/launchup-sales-connector/tests/cli/phase5-check.php
       - name: "Gate 4+5: deactivation unschedules, uninstall removes all traces"

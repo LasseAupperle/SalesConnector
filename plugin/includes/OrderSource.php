@@ -47,6 +47,21 @@ final class OrderSource {
 	}
 
 	/**
+	 * The wc_get_orders() arguments that select counted orders (specs/00 §4.1, specs/08).
+	 *
+	 * The type is not optional: without it WooCommerce also returns refunds, which carry their own
+	 * creation date and the status "completed". Refunds are read from their order, in mapOrder().
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function countedOrderQuery(): array {
+		return array(
+			'type'   => 'shop_order',
+			'status' => array( 'completed', 'processing' ),
+		);
+	}
+
+	/**
 	 * Stream counted-status orders created inside the window as DTOs.
 	 *
 	 * @param \DateTimeImmutable $windowStart Inclusive start.
@@ -57,8 +72,7 @@ final class OrderSource {
 		$paged = 1;
 		do {
 			$orders = wc_get_orders(
-				array(
-					'status'       => array( 'completed', 'processing' ),
+				self::countedOrderQuery() + array(
 					'date_created' => $windowStart->getTimestamp() . '...' . $windowEnd->getTimestamp(),
 					'limit'        => self::PAGE_SIZE,
 					'paged'        => $paged,

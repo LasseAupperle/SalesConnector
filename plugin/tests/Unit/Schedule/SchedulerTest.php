@@ -230,4 +230,29 @@ final class SchedulerTest extends TestCase {
 
 		$this->assertSame( [], $GLOBALS['lusc_test_actions'] );
 	}
+
+	// --- Order queries (specs/08) --------------------------------------------
+
+	/**
+	 * Without an explicit type WooCommerce also returns refunds, which have their own date and
+	 * the status "completed". A backfill chunk makes both order queries of the plugin.
+	 */
+	public function test_r1_every_order_query_asks_for_counted_orders_only(): void {
+		$GLOBALS['lusc_http_response'] = [
+			'response' => [ 'code' => 200 ],
+			'body'     => '{"imported":0}',
+		];
+		$this->seedOldestOrder( '2025-11-03 09:00:00' );
+
+		$this->scheduler()->handleBackfillChunk( 0, 6 );
+
+		$queries = $GLOBALS['lusc_test_order_queries'];
+		$this->assertCount( 2, $queries, 'one oldest-order query and one window query' );
+		$this->assertSame( 1, $queries[0]['limit'], 'the first query is the oldest-order lookup' );
+		$this->assertArrayHasKey( 'date_created', $queries[1], 'the second query is the window' );
+		foreach ( $queries as $query ) {
+			$this->assertSame( 'shop_order', $query['type'] ?? null, 'a query without a type also returns refunds' );
+			$this->assertSame( [ 'completed', 'processing' ], $query['status'] );
+		}
+	}
 }

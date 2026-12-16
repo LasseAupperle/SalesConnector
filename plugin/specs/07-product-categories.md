@@ -1,6 +1,7 @@
-# 07 · Product categories in the catalogue (contract v1.3) spec v0.4.0
+# 07 · Product categories in the catalogue (contract v1.3) spec v0.4.1
 
-> Template version: spec-system 1.1.0. Status: **v0.4.0, 2026-12-07 (Opus): review of v0.3.0 (a Sonnet fact
+> Template version: spec-system 1.1.0. Status: **v0.4.1, 2026-12-16 (Opus): P12 depends on `specs/08` phase F1
+> (the refund fix, released in the same v1.3.0); nothing else changed. v0.4.0, 2026-12-07 (Opus): review of v0.3.0 (a Sonnet fact
 > pass and an Opus judgement pass; 1 blocker, 8 gaps, 9 gate points, 10 minor, each verified and applied;
 > DECISIONS 2026-12-07 "specs/07: review of v0.3.0"); copy approved (OPEN-1 closed). v0.3.0, 2026-12-07:
 > Lasse replaced option B with
@@ -447,15 +448,19 @@ named test edits change only the contract string. Report only gaps."
 
 ### Phase P12 - Release v1.3.0 and the live check
 
-**Model:** Opus (production). **Depends on:** P11; Launch Hub v1.18.0 live. **Gate class:** `manual`. Do
+**Model:** Opus (production). **Depends on:** P11; `specs/08` phase F1 (gate green, audit done); Launch Hub
+v1.18.0 live. **Gate class:** `manual`. Do
 not set a /goal: each production step needs Lasse's go.
 
 1. Bump to **1.3.0** (plugin header `Version:`, `LUSC_VERSION`, `readme.txt` Stable tag and a
-   `= 1.3.0 =` changelog entry in the house style); local gate; commit; push; CI green (as §6).
+   `= 1.3.0 =` changelog entry in the house style, naming the categories and the refund fix of `specs/08`);
+   local gate; commit; push; CI green (as §6).
 2. Confirm with Lasse that Launch Hub v1.18.0 is live (its release record). STOP for Lasse's go.
 3. Tag `v1.3.0`, push the tag; watch `release.yml` to green; check the release has the zip asset and the
    zip's `launchup-sales-connector.php` says 1.3.0.
-4. Lasse updates the Esoo shop (Dashboard › Updates, or the plugin's update link) and presses **Push
+4. **First** check whether the refund bug hit this shop: a `daily` row with HTTP 200 from last night in the
+   status log (`specs/08` §7; "last success" is not enough). If it was hit, or in doubt, also press **Push
+   history** once after the step below. Then Lasse updates the Esoo shop (Dashboard › Updates, or the plugin's update link) and presses **Push
    now**. The status log's last line: success, no `WARNINGS`, no `NOTES` (Esoo has fewer than 500
    products and no category over the limits; any note is a finding to explain before P12 ends).
 5. Read-only checks, numbers only:

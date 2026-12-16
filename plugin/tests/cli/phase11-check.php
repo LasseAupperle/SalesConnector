@@ -265,9 +265,8 @@ add_filter(
 );
 
 // A pinned clock in the past, as phase4-check.php does (2026-07-15 10:00 shop time). The handler,
-// OrderSource, PayloadBuilder and PushClient are all the real ones; only "now" is fixed. On the real
-// clock this check would meet a different, older defect (OrderSource returns a refund created inside
-// the window as if it were an order, DECISIONS 2026-12-16), which is not what this row proves.
+// OrderSource, PayloadBuilder and PushClient are all the real ones; only "now" is fixed. The
+// real clock is covered by phasef1-check.php (specs/08).
 $lusc_pinned = ( new DateTimeImmutable( '2026-07-15 10:00:00', wp_timezone() ) )->getTimestamp();
 ( new Scheduler(
 	static function () use ( $lusc_pinned ) {

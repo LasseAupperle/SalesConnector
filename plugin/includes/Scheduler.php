@@ -297,8 +297,7 @@ final class Scheduler {
 	 */
 	private function oldestCountedMonth(): ?\DateTimeImmutable {
 		$orders = wc_get_orders(
-			array(
-				'status'  => array( 'completed', 'processing' ),
+			OrderSource::countedOrderQuery() + array(
 				'limit'   => 1,
 				'orderby' => 'date',
 				'order'   => 'ASC',

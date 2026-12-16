@@ -294,3 +294,45 @@ Trigger types:
 - **Rationale:** the case separates first-by-appearance from lowest-by-key and occurrences from
   distinct refs; the spec's §3.5 defines both.
 - **Touches:** `plugin/tests/Unit/Engine/CategoryListTest.php`
+
+## 2026-12-16 · specs/08: the refund fix goes into v1.3.0, and P12 is prepared while F1 runs
+
+- **Type:** gap
+- **Trigger:** the finding "P11: OrderSource hands a refund to mapOrder when a refund is created inside the
+  window" (same date) needed its own spec and phase. specs/07 P12 says nothing about it, and the house rule
+  is that a phase does not start before the previous gate is green.
+- **Decision:**
+  1. Lasse, 2026-12-16: spec the fix and fix it before releasing. `specs/08` phase **F1** is that fix, and
+     specs/07 P12 (v0.4.1) depends on it.
+  2. Lasse, same day: do F1 and P12 at the same time where waiting time allows. Read as: P12's files
+     (version, changelog, docs) may be **prepared** while F1's gate and audit run. The bump is pushed only
+     after F1's CI run is green, and the tag still waits for the audit and Lasse's go.
+  3. Writer's call: the fix is the query (`type` `shop_order`), in one definition used by both order
+     queries. No `instanceof` guard that skips other records: it would turn a wrong query into sales numbers
+     that are silently too low.
+  4. `Scheduler::oldestCountedMonth()` has the same gap and is fixed with it: a refund could decide where
+     "Push history" starts.
+  5. The counting definitions (specs/00 §4) do not change, so by the README's version rule this is not a
+     major version; it travels in the minor 1.3.0.
+- **Rationale:** one definition of a counted order means a third query cannot forget the type.
+- **Touches:** `plugin/specs/08-order-source-refunds.md`, `plugin/specs/02-push-scheduler-backfill.md`,
+  `plugin/specs/07-product-categories.md`, `plugin/includes/OrderSource.php`, `plugin/includes/Scheduler.php`,
+  tests and CI as listed in specs/08 §3.2
+
+## 2026-12-16 · specs/08: review of v0.1.0
+
+- **Type:** contradiction
+- **Trigger:** a fresh Opus review of specs/08 v0.1.0: 1 blocker, 4 gaps, 4 minor; no fault in the code fix.
+  Each point was checked against the code before it was applied.
+- **Decision:** applied in v0.2.0:
+  1. Blocker: the release advice judged a shop by "last success" and repaired with "Push now" when that date
+     was recent. "Test connection" sets that date too, and a month that left the window during the outage would
+     keep old numbers silently. The check is now the `daily` row in the status log, and the repair is one
+     "Push history". The changelog says the same.
+  2. The impact text was wrong on one point: the status dot does turn orange after 26 hours; it gives no reason.
+  3. Gate: R2 must find the refunds of the check's own orders (the seed's refunds would satisfy "at least
+     one"); every refund creation is checked for an error; the check restores both options, because deleting
+     `lusc_status` would leave the uninstall gate testing nothing; the spec file itself is in §3.2.
+  4. Minor: the history chain crashes on its first chunk today; the mail filter is the seed's; a turn cap.
+- **Rationale:** the advice would have declared a shop repaired while an older month stayed wrong.
+- **Touches:** `plugin/specs/08-order-source-refunds.md` v0.2.0, `plugin/specs/07-product-categories.md`
