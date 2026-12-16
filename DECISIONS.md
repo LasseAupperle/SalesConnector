@@ -226,3 +226,26 @@ Trigger types:
 - **Rationale:** each point was a gate that could pass on nothing, a builder's solo call, or a push the
   Hub would refuse.
 - **Touches:** `plugin/specs/07-product-categories.md` v0.4.0, launch-hub `specs/33` §3.5
+
+## 2026-12-16 · P11: the CI pins lag the newest pair again (move to WordPress 7.2 + WooCommerce 11.3.2)
+
+- **Type:** contradiction
+- **Trigger:** specs/07 §4 says to check the newest stable pair again at the start of P11 and move both
+  pins together. Checked 2026-12-16 on `api.wordpress.org/core/version-check/1.7` (newest stable
+  **7.2**, tag `7.2` exists on `WordPress/WordPress`) and `api.wordpress.org/plugins/info/1.2`
+  (WooCommerce **11.3.2**, last updated 2026-12-10, requires WordPress 7.0, tested to 7.1.5; the zip
+  `woocommerce.11.3.2.zip` answers 200). The spec's own figures (7.1.5 + 11.3.1) were the newest on
+  2026-12-07 and are no longer. The pins at the P11 base (f8e4d02) are WordPress 7.1 + WooCommerce 11.1.0.
+- **Decision:** move both pins together, in P11's first commit alone: `.wp-env.json` core
+  `WordPress/WordPress#7.2` and WooCommerce `woocommerce.11.3.2.zip`; `gate6.yml` the same (edited,
+  not run); `ci.yml` job name and pin comment; `readme.txt` "Tested up to" 7.2 and "WC tested up to" 11.3;
+  plugin header "WC tested up to" 11.3; `plugin/CLAUDE.md` baseline line; `README.md` row. The declared
+  floors stay 7.0 / 11.0. "Tested up to" follows the WordPress pin (7.2), not the row's "stays 7.1",
+  which assumed a 7.1.5 pin. The recorded pair for the P11 gate is therefore **7.2 + 11.3.2**. If the
+  run is red on an existing gate step the pin commit is reverted (specs/07 §4) and a gap entry follows.
+- **Rationale:** Lasse's standing rule (2026-09-11, repeated 2026-12-07) is that the tested pair is the
+  newest pair. WooCommerce 11.3.2 declares tested-up-to 7.1.5, one patch line below 7.2; whether that
+  matters is exactly what the CI run shows.
+- **Touches:** `.wp-env.json`, `.github/workflows/ci.yml`, `.github/workflows/gate6.yml`,
+  `plugin/readme.txt`, `plugin/launchup-sales-connector.php` (header comment only, no version bump),
+  `plugin/CLAUDE.md`, `README.md`

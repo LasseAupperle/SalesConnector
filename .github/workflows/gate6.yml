@@ -30,10 +30,10 @@ jobs:
         run: |
           cat > .wp-env.json <<'JSON'
           {
-            "core": "WordPress/WordPress#7.1",
+            "core": "WordPress/WordPress#7.2",
             "phpVersion": "8.1",
             "plugins": [
-              "https://downloads.wordpress.org/plugin/woocommerce.11.1.0.zip"
+              "https://downloads.wordpress.org/plugin/woocommerce.11.3.2.zip"
             ],
             "mappings": {
               "wp-content/lusc-tests": "./plugin/tests"

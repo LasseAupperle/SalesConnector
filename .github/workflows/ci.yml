@@ -30,7 +30,7 @@ jobs:
         run: composer test --working-dir=plugin
 
   wp-env:
-    name: wp-env integration (WP 7.1, WooCommerce 11.1, PHP 8.1)
+    name: wp-env integration (WP 7.2, WooCommerce 11.3, PHP 8.1)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,9 +45,9 @@ jobs:
       # floor to WordPress 7.0 it simply stopped activating, and this job went red on every commit,
       # including ones that changed no PHP. The fix then was to pin WooCommerce back to 10.9.4;
       # the fix now is to move the baseline forward instead (DECISIONS 2026-09-11), so the pair
-      # under test is the pair a creator shop actually installs: WP 7.1 + WooCommerce 11.1.0.
+      # under test is the pair a creator shop actually installs: WP 7.2 + WooCommerce 11.3.2.
       #
-      # Core is pinned to the RELEASE TAG (#7.1), not to #7.1-branch. The branch is where the next
+      # Core is pinned to the RELEASE TAG (#7.2), not to #7.2-branch. The branch is where the next
       # patch is being written: it reported 7.1.1-RC1-63589, so the gate was testing against code
       # no shop is running and could go red on a core change that has nothing to do with us.
       #

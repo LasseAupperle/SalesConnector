@@ -14,7 +14,7 @@
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
  * WC requires at least: 11.0
- * WC tested up to:   11.1
+ * WC tested up to:   11.3
  * Update URI:        https://github.com/LasseAupperle/SalesConnector
  *
  * @package LaunchUp\SalesConnector
