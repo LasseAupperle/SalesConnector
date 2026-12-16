@@ -1,6 +1,6 @@
 <?php
 /**
- * PayloadBuilder — serializes aggregates into the ingest contract v1.1 body.
+ * PayloadBuilder — serializes aggregates into the ingest contract body (contract 1.3).
  *
  * Pure (no WordPress imports); snapshot-tested (specs/01 §3).
  *
@@ -14,7 +14,8 @@ namespace LaunchUp\SalesConnector;
 use LaunchUp\SalesConnector\Dto\PeriodAggregate;
 
 /**
- * Builds the exact contract-v1.1 array from specs/00 §2.
+ * Builds the exact contract array from specs/00 §2, with the catalogue of specs/06 and the
+ * categories of specs/07 (contract 1.3: one `categories` list on every catalogue entry).
  */
 final class PayloadBuilder {
 
@@ -43,7 +44,7 @@ final class PayloadBuilder {
 		}
 
 		$payload = array(
-			'contract'        => '1.2',
+			'contract'        => '1.3',
 			'shop_identifier' => $shopIdentifier,
 			'shop_name'       => $shopName,
 			'api_key'         => $apiKey,

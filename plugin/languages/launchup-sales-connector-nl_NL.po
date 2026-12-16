@@ -150,8 +150,8 @@ msgid "Push history sends all months since the first order and doubles as a full
 msgstr "Historie pushen verstuurt alle maanden sinds de eerste bestelling en dient tegelijk als volledige hersynchronisatie (bijvoorbeeld na een late terugbetaling op een oude bestelling). Gebruik dit één keer bij het koppelen van de shop."
 
 #: includes/SettingsPage.php
-msgid "Either way the shop also sends its published products, so they can be given a royalty in Launch Hub before they have sold anything."
-msgstr "In beide gevallen stuurt de shop ook zijn gepubliceerde producten mee, zodat ze in Launch Hub een royalty kunnen krijgen voordat er iets van verkocht is."
+msgid "Either way the shop also sends its published products with their categories, so they can be given a royalty and a product group in Launch Hub before they have sold anything."
+msgstr "In beide gevallen stuurt de shop ook zijn gepubliceerde producten met hun categorieën mee, zodat ze in Launch Hub een royalty en een productgroep kunnen krijgen voordat er iets van verkocht is."
 
 #: includes/SettingsPage.php:437
 msgid "Status"

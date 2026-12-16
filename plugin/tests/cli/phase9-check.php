@@ -114,7 +114,7 @@ $lusc_assert( 34.95 === $lusc_first['price'], 'price must be the regular price, 
 // ── the payload carries it, and omits it when there is nothing ───────────────
 $lusc_payload = \LaunchUp\SalesConnector\PayloadBuilder::build( 'https://shop.test', 'Shop', 'lu_sk_x', array(), $lusc_entries );
 $lusc_assert( isset( $lusc_payload['catalogue'] ), 'payload must carry the catalogue' );
-$lusc_assert( '1.2' === $lusc_payload['contract'], 'catalogue requires contract 1.2' );
+$lusc_assert( '1.3' === $lusc_payload['contract'], 'catalogue requires contract 1.3' );
 
 $lusc_bare = \LaunchUp\SalesConnector\PayloadBuilder::build( 'https://shop.test', 'Shop', 'lu_sk_x', array() );
 // Omitted, not empty: Launch Hub treats a catalogue-bearing payload as a real push rather than a

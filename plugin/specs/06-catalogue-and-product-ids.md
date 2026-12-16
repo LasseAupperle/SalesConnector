@@ -82,7 +82,7 @@ ids and list prices — shop-public information, with the deliberate exception o
 
 ## 5. Out of scope
 
-Stock levels · images · categories and tags · variation-level rows · cost prices (the printer's
+Stock levels · images · tags (categories: `specs/07`) · variation-level rows · cost prices (the printer's
 cost is not in WooCommerce and is typed into Launch Hub by hand) · any write back into the shop.
 
 ## 6. Phases & gates

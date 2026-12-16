@@ -441,7 +441,7 @@ final class SettingsPage {
 		 */
 		echo '<p class="description">' . esc_html__( 'Push now sends this month and the two before it — the same thing the nightly job at 04:00 does.', 'launchup-sales-connector' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'Push history sends all months since the first order and doubles as a full re-sync (e.g. after a late refund on an old order). Use it once when connecting the shop.', 'launchup-sales-connector' ) . '</p>';
-		echo '<p class="description">' . esc_html__( 'Either way the shop also sends its published products, so they can be given a royalty in Launch Hub before they have sold anything.', 'launchup-sales-connector' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Either way the shop also sends its published products with their categories, so they can be given a royalty and a product group in Launch Hub before they have sold anything.', 'launchup-sales-connector' ) . '</p>';
 		echo '</div>';
 
 		// --- Card 3: Status ----------------------------------------------

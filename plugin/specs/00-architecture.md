@@ -24,6 +24,8 @@ Separation rule: `PeriodAggregator` and its DTOs import **nothing** from WordPre
 
 > **Amended by `specs/06`:** contract **v1.2** adds `external_ref` to every `products[]` entry and an optional top-level `catalogue[]`. Additive only — a 1.1 payload stays valid and a Launch Hub that predates the change ignores the new fields. The Launch Hub side is `specs/16` in the launch-hub repo and must be deployed first.
 
+> **Amended by `specs/07`:** contract **v1.3** adds `categories` (a list, `[]` when none) to every `catalogue[]` entry: the product categories the product is in, as `{ external_ref: "wc_cat:<id>", name, is_default }`. Additive only — a 1.2 payload stays valid and a Launch Hub that predates the change ignores the new key. The JSON below stays the v1.1 copy; the exact 1.3 shape is `specs/07` §3.2.
+
 `POST {ingest_url}` with JSON:
 
 ```json
