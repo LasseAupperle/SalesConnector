@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 11.0
 WC tested up to: 11.3
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,13 @@ Aggregates WooCommerce sales per month and pushes them to Launch Hub. No custome
 Internal Launch Up plugin installed on every creator WooCommerce shop. It aggregates sales per month (per parent product, ex VAT, net of refunds) and pushes them to Launch Hub's sales-ingest endpoint. It deliberately knows nothing about profit prices, contracts, or creators, and no customer data ever leaves the shop — only per-product quantities, revenue totals, and the shop name.
 
 == Changelog ==
+
+= 1.3.0 =
+* Fixed: a refund made in this month or the two months before stopped the whole push, because WooCommerce returned the refund as if it were an order. Nothing was sent and the status log did not say why. After updating, press "Push history" once on every shop: an older month can have stayed incomplete without any sign.
+* Fixed: "Push history" could start at the month of a refund instead of the month of the oldest counted order.
+* Contract v1.3: every product in the catalogue now carries its WooCommerce categories, so Launch Hub can group products across shops. Published products only, as before.
+* Fixed: a variable product without a visible variation no longer sends a price of 0; it sends no price.
+* Tested with WordPress 7.2 and WooCommerce 11.3.
 
 = 1.2.1 =
 * The action buttons now say when you would press them. "Push now" had no explanation at all, and nothing on either button mentioned that the shop also sends its published products — which is what makes them appear in Launch Hub.
