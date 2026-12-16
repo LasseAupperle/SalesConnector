@@ -307,6 +307,33 @@ final class CategoryListTest extends TestCase {
 	}
 
 	/**
+	 * E11: first by appearance (not lowest by key), and `removed` counts occurrences (not refs).
+	 *
+	 * With a cap of 3 the kept refs are d, c, a, in the order they show up. Ref b is the 4th
+	 * distinct one and is removed twice, so a version that keeps the lowest refs, or that counts
+	 * distinct refs, gives a different answer.
+	 */
+	public function test_e11_distinct_cap_is_first_by_appearance_and_counts_occurrences(): void {
+		$entries = array(
+			$this->entry( 'wc:1', array( 'd', 'c' ) ),
+			$this->entry( 'wc:2', array( 'a' ) ),
+			$this->entry( 'wc:3', array( 'b', 'd' ) ),
+			$this->entry( 'wc:4', array( 'b' ) ),
+		);
+
+		$result = CategoryList::capDistinct( $entries, 3 );
+
+		$this->assertSame( 2, $result['removed'] );
+		$this->assertSame( array( 'd', 'c' ), $this->refsOf( $result['entries'][0] ) );
+		$this->assertSame( array( 'a' ), $this->refsOf( $result['entries'][1] ) );
+		$this->assertSame( array( 'd' ), $this->refsOf( $result['entries'][2] ) );
+		$this->assertSame( array(), $this->refsOf( $result['entries'][3] ) );
+		foreach ( $result['entries'] as $entry ) {
+			$this->assertTrue( array_is_list( $entry['categories'] ) );
+		}
+	}
+
+	/**
 	 * E11: under the default cap of 500 nothing changes.
 	 */
 	public function test_e11_distinct_cap_default_leaves_a_small_catalogue_alone(): void {

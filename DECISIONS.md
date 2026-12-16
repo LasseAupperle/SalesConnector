@@ -281,3 +281,16 @@ Trigger types:
 - **Rationale:** a categories phase must not silently widen into the order engine; a gate that passes
   only because it avoids a known defect must say so in the ledger, not in a comment.
 - **Touches:** `plugin/tests/cli/phase11-check.php` (E8i only); finding for a follow-up spec.
+
+## 2026-12-16 · P11: one more E11 case, from the Opus conformance audit
+
+- **Type:** gap
+- **Trigger:** the P11 audit (Opus `spec-conformance`) found that the E11 fixtures of specs/07 §7 can
+  not tell the right `capDistinct` from two wrong ones: both capped fixtures meet their refs in
+  alphabetical order and each removed ref occurs once, so "keep the lowest refs by key" and "`removed`
+  counts distinct refs, not occurrences" both stay green. Checked against the fixtures: true.
+- **Decision:** add one unit case to `CategoryListTest` (an addition, no existing test changed): cap 3,
+  input `[d,c]`, `[a]`, `[b,d]`, `[b]`, expected `[d,c]`, `[a]`, `[d]`, `[]` and `removed` 2.
+- **Rationale:** the case separates first-by-appearance from lowest-by-key and occurrences from
+  distinct refs; the spec's §3.5 defines both.
+- **Touches:** `plugin/tests/Unit/Engine/CategoryListTest.php`
