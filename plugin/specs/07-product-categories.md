@@ -92,8 +92,8 @@ connectivity test, the schedule, the retry ladder, the update channel.
 - Do NOT add a new schedule, job, button or setting. Categories ride on the existing push, as the
   catalogue does.
 - Do NOT write anything into the shop: no term created, renamed or assigned.
-- Do NOT ask anybody to press "Push history" after the update: every push already carries the whole
-  published catalogue.
+- Do NOT ask anybody to press "Push history" after the update **for the categories**: every push already
+  carries the whole published catalogue. (v1.3.0 does ask for it once, for the refund fix: `specs/08` §7.)
 - Do NOT bump the plugin version before P12 (one version, one delivery; P11 is pushed to `main` without a
   release, which no shop picks up: shops update from GitHub **releases** only).
 - Do NOT modify or delete an existing test to make a gate pass. The four expected edits are named in §9;
@@ -458,9 +458,9 @@ not set a /goal: each production step needs Lasse's go.
 2. Confirm with Lasse that Launch Hub v1.18.0 is live (its release record). STOP for Lasse's go.
 3. Tag `v1.3.0`, push the tag; watch `release.yml` to green; check the release has the zip asset and the
    zip's `launchup-sales-connector.php` says 1.3.0.
-4. **First** check whether the refund bug hit this shop: a `daily` row with HTTP 200 from last night in the
-   status log (`specs/08` §7; "last success" is not enough). If it was hit, or in doubt, also press **Push
-   history** once after the step below. Then Lasse updates the Esoo shop (Dashboard › Updates, or the plugin's update link) and presses **Push
+4. After the step below, also press **Push history** once and check that every `backfill` row and the closing
+   `manual` row show HTTP 200 (`specs/08` §7: the refund bug can have left an older month wrong without a
+   sign). Lasse updates the Esoo shop (Dashboard › Updates, or the plugin's update link) and presses **Push
    now**. The status log's last line: success, no `WARNINGS`, no `NOTES` (Esoo has fewer than 500
    products and no category over the limits; any note is a finding to explain before P12 ends).
 5. Read-only checks, numbers only:

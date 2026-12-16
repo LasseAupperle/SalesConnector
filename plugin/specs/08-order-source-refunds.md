@@ -1,6 +1,7 @@
-# 08 · Refunds are never read as orders (bug fix) spec v0.2.0
+# 08 · Refunds are never read as orders (bug fix) spec v0.3.0
 
-> Template version: spec-system 1.1.0. Status: **v0.2.0, 2026-12-16 (Opus)**: one review (1 blocker in the
+> Template version: spec-system 1.1.0. Status: **v0.3.0, 2026-12-16 (Opus)**: the F1 audit corrected
+> the release advice (§7: "Push history" once on every shop); the code is unchanged. v0.2.0: one review (1 blocker in the
 > release advice, 4 gaps, 4 minor; all verified and applied, DECISIONS 2026-12-16 "specs/08: review"). Written from the finding in
 > `DECISIONS.md` 2026-12-16 "P11: OrderSource hands a refund to mapOrder when a refund is created inside the
 > window". One phase: **F1**. Ships inside plugin **v1.3.0**; the release itself stays `specs/07` phase P12,
@@ -179,14 +180,20 @@ None new. A wrong record type still fails loudly.
 ## 7. Release and Lasse's check (runs in specs/07 P12)
 
 - The changelog of 1.3.0 names the fix.
-- **Was a shop hit?** Read the status log on WooCommerce › Launch Up Connector **before** the update: is there a
-  row of kind `daily` with HTTP 200 from last night? If not, look for a failed `lusc_daily_push` under
-  WooCommerce › Status › Scheduled Actions. Do not go by "last success" (§1).
-- **Repair of a shop that was hit, or when in doubt:** update, then press **Push history** once. It sends every
-  month again and ends with a "Push now" of its own. "Push now" alone is not enough: a month that left the
-  window during the outage (for example September, when the push stopped in November) would keep old numbers
-  without any sign. Launch Hub overwrites a month it already has, so pressing it once too often does no harm.
-- A shop that was not hit needs only the update; the nightly push does the rest.
+- **Every shop, after the update: press "Push history" once.** No diagnosis decides this. A shop can have been
+  hit and look healthy again: a refund on 20 September stops every push until 30 November; on 1 December the
+  window starts at 1 October, the nightly push works again, and September stays as it was on 20 September. The
+  log keeps ten rows, so it no longer shows the gap. Launch Hub overwrites a month it already has, so a repeat
+  does no harm.
+- **What it sends:** every month that has a counted order, oldest first in chunks of six months, then a "Push
+  now" of its own. If all counted orders are in this month and the two before, there is nothing to send and no
+  row appears; press "Push now" instead. A month whose orders were all fully refunded since is not sent, so
+  Launch Hub keeps its old figure (existing behaviour, not changed here).
+- **Check the result:** every `backfill` row and the closing `manual` row show HTTP 200. A failed chunk is not
+  retried and the chain goes on without it: if one failed, press "Push history" again.
+- **For information only:** a `daily` row with HTTP 200 from last night says the push works today, not that the
+  months before are right. A failed `lusc_daily_push` under WooCommerce › Status › Scheduled Actions says the
+  shop was hit recently.
 
 ## 8. Open items
 
@@ -195,4 +202,6 @@ None new. A wrong record type still fails loudly.
 
 ## 9. As built
 
-Filled in when F1 closes.
+**F1 closed 2026-12-16.** Commit `b8c4703`; CI run 49923478666 green on WordPress 7.2 + WooCommerce 11.3.2 (R2 to
+R6 and `PHASEF1 OK` in its log); local gate 101 tests and lint, exit 0; R1 shown failing first. Opus audit: no gap
+in code, tests or scope; its points on §7 are in v0.3.0. Released with v1.3.0 (specs/07 P12).

@@ -336,3 +336,18 @@ Trigger types:
   4. Minor: the history chain crashes on its first chunk today; the mail filter is the seed's; a turn cap.
 - **Rationale:** the advice would have declared a shop repaired while an older month stayed wrong.
 - **Touches:** `plugin/specs/08-order-source-refunds.md` v0.2.0, `plugin/specs/07-product-categories.md`
+
+## 2026-12-16 · specs/08: the audit of F1 corrects the release advice
+
+- **Type:** contradiction
+- **Trigger:** the F1 conformance audit (Opus) passed the code, the tests and the scope, and found that specs/08
+  v0.2.0 §7 still judged a shop by last night's `daily` row. Checked against `Scheduler::rollingWindowStart()`:
+  a refund on 2026-09-20 stops every push until 2026-11-30; from 2026-12-01 the window starts at 2026-10-01, so
+  the push works again and September is never corrected. The ten-row log no longer shows it.
+- **Decision:** v1.3.0 asks for "Push history" once on **every** shop, without a diagnosis. The check after it
+  is every `backfill` row and the closing `manual` row on HTTP 200, because a failed chunk is not retried. Two
+  sentences about what "Push history" sends are made exact. specs/07 §2 forbade asking for "Push history"; that
+  line was about the categories and now says so. specs/08 v0.3.0; no code change.
+- **Rationale:** repeating it is harmless (Launch Hub overwrites the month), missing it leaves wrong figures.
+- **Touches:** `plugin/specs/08-order-source-refunds.md`, `plugin/specs/07-product-categories.md`,
+  `plugin/readme.txt` (1.3.0 changelog)
