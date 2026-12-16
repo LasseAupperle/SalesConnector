@@ -264,7 +264,16 @@ add_filter(
 	3
 );
 
-( new Scheduler() )->handlePushNow();
+// A pinned clock in the past, as phase4-check.php does (2026-07-15 10:00 shop time). The handler,
+// OrderSource, PayloadBuilder and PushClient are all the real ones; only "now" is fixed. On the real
+// clock this check would meet a different, older defect (OrderSource returns a refund created inside
+// the window as if it were an order, DECISIONS 2026-12-16), which is not what this row proves.
+$lusc_pinned = ( new DateTimeImmutable( '2026-07-15 10:00:00', wp_timezone() ) )->getTimestamp();
+( new Scheduler(
+	static function () use ( $lusc_pinned ) {
+		return $lusc_pinned;
+	}
+) )->handlePushNow();
 
 $lusc_assert( 1 === count( $GLOBALS['lusc_p11_bodies'] ), 'E8i: expected exactly one request, got ' . count( $GLOBALS['lusc_p11_bodies'] ) );
 // Decoded WITHOUT the assoc flag: a JSON object becomes stdClass, a JSON array stays an array, so

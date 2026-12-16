@@ -249,3 +249,35 @@ Trigger types:
 - **Touches:** `.wp-env.json`, `.github/workflows/ci.yml`, `.github/workflows/gate6.yml`,
   `plugin/readme.txt`, `plugin/launchup-sales-connector.php` (header comment only, no version bump),
   `plugin/CLAUDE.md`, `README.md`
+
+## 2026-12-16 · P11: OrderSource hands a refund to mapOrder when a refund is created inside the window
+
+- **Type:** contradiction
+- **Trigger:** CI run 49915291577 (commit c2f3cdb, WordPress 7.2 + WooCommerce 11.3.2), step "Gate 11",
+  row E8i, which runs the scheduler's push-now handler on the real clock: `E8a` to `E8h` printed ok, then
+  `Fatal error: Uncaught TypeError: OrderSource::mapOrder(): Argument #1 ($order) must be of type
+  WC_Order, Automattic\WooCommerce\Admin\Overrides\OrderRefund given, called in OrderSource.php on line 71`.
+  Cause, read in the WooCommerce 11.3.2 source: `OrderSource::ordersForWindow()` calls `wc_get_orders()`
+  with a status and date filter but no `type`; the default type is `wc_get_order_types( 'view-orders' )`
+  and `shop_order_refund` is registered with `exclude_from_order_views => false` (includes/
+  class-wc-post-types.php), so refunds are in that list. A refund has the status `completed` and the
+  creation date of the refund itself, so a refund created inside the rolling window (this month and the
+  two before) is returned as if it were an order. specs/02 §1 and specs/00 §4 read refunds only through
+  `$order->get_refunds()`; this path contradicts them. Why no earlier gate saw it: phase 2 and phase 4
+  pin their windows in the past (2026-04 to 2026-07), and the fixture's refunds are created at CI time,
+  outside those windows.
+- **Impact (not measured on a live shop):** on any shop where a refund was created in the last three
+  months, the nightly push, "Push now" and each backfill chunk reaching that window would throw this
+  TypeError in the Action Scheduler job. Live plugin v1.2.1 has the same code. Whether Esoo has such a
+  refund today is not known to this session.
+- **Decision:** (1) P11 does not touch `OrderSource` (specs/07 §1 lists it under "must not touch"; a fix
+  decides what the engine counts, which specs/00 §4 reserves). (2) Row E8i keeps its real path (the
+  push-now handler, the real `OrderSource`, `PayloadBuilder`, `PushClient`) but gets a pinned clock in the
+  past, `new Scheduler( $clock )` as phase 4 does (2026-07-15 10:00, shop time), so the check proves
+  contract 1.3 and the categories and does not depend on the refund defect. (3) The defect is reported to
+  Lasse as a finding with the CI evidence; the fix (a `type => 'shop_order'` filter, or skipping non
+  `WC_Order` results, plus a gate with a refund inside the window) is its own spec and phase, judged by
+  Opus, and should be released before or with v1.3.0.
+- **Rationale:** a categories phase must not silently widen into the order engine; a gate that passes
+  only because it avoids a known defect must say so in the ledger, not in a comment.
+- **Touches:** `plugin/tests/cli/phase11-check.php` (E8i only); finding for a follow-up spec.
