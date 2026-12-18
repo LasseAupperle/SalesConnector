@@ -367,3 +367,17 @@ Trigger types:
      status log when a push crashes (specs/08 §8).
 - **Rationale:** a release closes what was specified; new behaviour gets its own spec.
 - **Touches:** `plugin/specs/07-product-categories.md`, `plugin/CLAUDE.md`, `README.md`
+
+## 2026-12-18 · The CI pins move to WooCommerce 11.4.1
+
+- **Type:** contradiction
+- **Trigger:** WooCommerce 11.4.1 came out on 2026-12-17 (requires WordPress 7.1, tested to 7.2; checked on
+  `api.wordpress.org`), two days after the pins moved to 11.3.2. It carries a newer Action Scheduler, and the next
+  fix (specs/09) depends on how Action Scheduler plans the daily push.
+- **Decision:** pin WooCommerce 11.4.1; WordPress stays at 7.2, which is still the newest. Both are tested together
+  in this commit alone, before any specs/09 code. The declared floors stay 7.0 / 11.0: the plugin uses nothing
+  newer. If the run is red on an existing gate, this commit is reverted and specs/09 goes on with 11.3.2.
+- **Rationale:** the tested pair is the newest pair (Lasse, 2026-09-11 and 2026-12-07); shops get 11.4.1 as an
+  ordinary update.
+- **Touches:** `.wp-env.json`, `.github/workflows/ci.yml`, `.github/workflows/gate6.yml`, `plugin/readme.txt`,
+  `plugin/launchup-sales-connector.php` (header line only), `plugin/CLAUDE.md`, `README.md`
