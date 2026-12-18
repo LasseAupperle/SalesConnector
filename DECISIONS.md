@@ -351,3 +351,19 @@ Trigger types:
 - **Rationale:** repeating it is harmless (Launch Hub overwrites the month), missing it leaves wrong figures.
 - **Touches:** `plugin/specs/08-order-source-refunds.md`, `plugin/specs/07-product-categories.md`,
   `plugin/readme.txt` (1.3.0 changelog)
+
+## 2026-12-18 · v1.3.0 released; specs/07 closed as v1.0.0
+
+- **Type:** gap
+- **Trigger:** specs/07 P12 step 6 asks for a release record, and the live check showed one thing no spec covers.
+- **Decision:**
+  1. Released with Lasse's go: tag `v1.3.0` on 12f0fa0 (details in specs/07 §13). The Esoo shop is updated and
+     its push and history rows are all HTTP 200; Lasse confirmed the categories in Launch Hub.
+  2. **Found, not changed:** the nightly push does not stay at 04:00. On the live shop it runs in the evening
+     and a little later each day. A recurring action is planned a day after the moment it really **ran**, and it
+     runs only when the site gets a visit, so every delay adds up. specs/02 §2 expected at most an hour of drift
+     around clock changes. It does no harm: the push still runs once a day and repeats three months.
+  3. Open for Lasse, both as one possible small follow-up: keep the push near 04:00, and show the reason in the
+     status log when a push crashes (specs/08 §8).
+- **Rationale:** a release closes what was specified; new behaviour gets its own spec.
+- **Touches:** `plugin/specs/07-product-categories.md`, `plugin/CLAUDE.md`, `README.md`

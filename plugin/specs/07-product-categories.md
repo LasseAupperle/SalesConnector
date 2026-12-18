@@ -1,6 +1,7 @@
-# 07 · Product categories in the catalogue (contract v1.3) spec v0.4.1
+# 07 · Product categories in the catalogue (contract v1.3) spec v1.0.0
 
-> Template version: spec-system 1.1.0. Status: **v0.4.1, 2026-12-16 (Opus): P12 depends on `specs/08` phase F1
+> Template version: spec-system 1.1.0. Status: **v1.0.0, released as plugin v1.3.0 on 2026-12-18
+> (§13). v0.4.1, 2026-12-16 (Opus): P12 depends on `specs/08` phase F1
 > (the refund fix, released in the same v1.3.0); nothing else changed. v0.4.0, 2026-12-07 (Opus): review of v0.3.0 (a Sonnet fact
 > pass and an Opus judgement pass; 1 blocker, 8 gaps, 9 gate points, 10 minor, each verified and applied;
 > DECISIONS 2026-12-07 "specs/07: review of v0.3.0"); copy approved (OPEN-1 closed). v0.3.0, 2026-12-07:
@@ -473,7 +474,7 @@ not set a /goal: each production step needs Lasse's go.
    `DECISIONS.md` release record. Commit, push, CI green.
 
 **Lasse's list after the release:**
-- [ ] Analyse › Groepen beheren shows Esoo's categories with product counts; link them to groups.
+- [x] (confirmed by Lasse, 2026-12-18) Analyse › Groepen beheren shows Esoo's categories with product counts; link them to groups.
 - [ ] Old products that are no longer published show "Geen groep": pin the ones you care about (by your
       choice, 2026-12-07).
 - [ ] Next time you unpublish a product that was published at a push after the update, check in Analyse
@@ -558,4 +559,21 @@ Hub's phases Y0-Y4, specs/06's P8-P10 and v0.2.0's P12 (sold products, dropped).
 
 ## 13. As built
 
-Filled in P12.
+**Released as v1.3.0 on 2026-12-18**, with the refund fix of `specs/08`.
+
+- **P11** (2026-12-16): b9177c7 (pins, WordPress 7.2 + WooCommerce 11.3.2), c2f3cdb (categories), 6cd1c47, 29c1ecd;
+  CI run 49919145588 green.
+- **Before the release:** `specs/08` phase F1 (b8c4703), because P11's gate found that a refund made inside the
+  window stopped the whole push.
+- **P12:** bump 12f0fa0, CI run 49924246393 green; tag `v1.3.0` on that commit after Lasse's go; release run
+  50268053705 green. The published zip was downloaded and compared: version 1.3.0, `includes/`, `languages/`,
+  `readme.txt`, `uninstall.php` and the main file equal to the tagged source.
+- **Live check on the Esoo shop** (Lasse, 2026-12-18): after the update, "Push now" and then "Push history"; every
+  row (`manual`, `backfill`, closing `manual`) HTTP 200, no warnings or notes. Lasse confirmed that the
+  categories arrive correctly in Launch Hub. The product counts were his check; the agent did not read
+  production data.
+- **A push without months still carries the catalogue.** `periods: []` is a connectivity test only when there is
+  no catalogue either (read in Launch Hub's `sales-ingest`), so a shop without recent orders keeps its products
+  and categories up to date.
+- **Differences from this spec:** the pins are newer than §4 names (checked again at P11's start, as §4 asks);
+  "Push history" was asked for once, for the refund fix (§2, `specs/08` §7).
