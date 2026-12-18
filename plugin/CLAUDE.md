@@ -17,7 +17,7 @@ WordPress plugin (`launchup-sales-connector`) installed on **every creator WooCo
 | specs/06-catalogue-and-product-ids.md | Product ids on order lines + catalogue sync, contract v1.2, phases 8-10 (specified 2026-08-31, **built and released 2026-09-11 as v1.1.0**; live on the Esoo shop) |
 | specs/07-product-categories.md | Product categories on every catalogue entry (published products only, as specs/06), contract v1.3, CI pins to the newest WordPress + WooCommerce, phases P11-P12, plugin v1.3.0 (specified 2026-12-06; v0.4.0 2026-12-07: option A, the sold-products phase dropped, reviewed twice; **built and released 2026-12-18 as v1.3.0**, live on the Esoo shop; Hub side: launch-hub `specs/33` §3.5) |
 | specs/08-order-source-refunds.md | Bug fix, phase F1: every order query asks for `shop_order`, so a refund is never read as an order (**released 2026-12-18 in v1.3.0**; every shop presses "Push history" once after that update) |
-| specs/09-push-time-and-crash-reason.md | The nightly push stays at 04:00 (cron action) and a crashed push gets a row with its reason; phase F2, release v1.3.1 |
+| specs/09-push-time-and-crash-reason.md | The nightly push stays at 04:00 (cron action) and a crashed push gets a row with its reason; phase F2, **released 2026-12-18 as v1.3.1** |
 
 ## Baseline (pinned)
 

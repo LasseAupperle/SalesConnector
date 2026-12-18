@@ -427,3 +427,12 @@ Trigger types:
 - **Decision:** Lasse, 2026-12-18: approved as written (he was shown the Dutch text).
 - **Rationale:** screen text is the product owner's call.
 - **Touches:** `plugin/specs/09-push-time-and-crash-reason.md` §3.3, §7
+
+## 2026-12-18 · v1.3.1 released; specs/09 closed as v1.0.0
+
+- **Type:** gap
+- **Trigger:** the release record of specs/09 §6.
+- **Decision:** released with Lasse's go, tag `v1.3.1` on 7133804; details in specs/09 §8. Both follow-ups of
+  "v1.3.0 released" (same date) are closed with it. The live check on the Esoo shop is Lasse's, the next morning.
+- **Rationale:** one release, one record.
+- **Touches:** `plugin/specs/09-push-time-and-crash-reason.md`, `plugin/CLAUDE.md`, `README.md`

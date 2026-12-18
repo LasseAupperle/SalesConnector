@@ -45,6 +45,9 @@ Shipping a new version to every creator shop:
 
 ## Status
 
+**v1.3.1, released 2026-12-18.** The nightly push stays at 04:00, and a push that crashes gets a line in the status
+log with the place of the error (`plugin/specs/09-push-time-and-crash-reason.md`).
+
 **v1.3.0, released 2026-12-18.** Sends each published product's categories (contract 1.3) and fixes a refund
 stopping the whole push. After updating a shop to this version, press **Historie pushen** once
 (`plugin/specs/08-order-source-refunds.md` §7). Live on the Esoo shop.

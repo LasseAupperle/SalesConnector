@@ -1,6 +1,7 @@
-# 09 · The nightly push stays at 04:00, and a crash says why (spec v0.2.0)
+# 09 · The nightly push stays at 04:00, and a crash says why (spec v1.0.0)
 
-> Template version: spec-system 1.1.0. Status: **v0.2.0, 2026-12-18 (Opus)**: one review (no
+> Template version: spec-system 1.1.0. Status: **v1.0.0, released as plugin v1.3.1 on
+> 2026-12-18** (§8). v0.2.0: one review (no
 > blockers, 5 gaps, 8 minor; checked and applied, `DECISIONS.md` "specs/09: review"). Two small fixes Lasse asked for on
 > 2026-12-18, both found around the v1.3.0 release (`DECISIONS.md` 2026-12-18, `specs/08` §8). One build phase,
 > **F2**, then release **v1.3.1** (a patch: no contract change, no counting change, no Launch Hub change).
@@ -156,3 +157,7 @@ update is the make-up push of step 6. No "Push history" needed.
 **F2 closed 2026-12-18.** Commit `03107c4`; CI run 50300065628 green on WordPress 7.2 + WooCommerce 11.4.1 (S6, S8, S9 and
 `PHASEF2 OK` in its log); S2 and S7 shown failing first. Opus audit: no blocker; its one test gap (an error during the
 request itself) is closed with one more S7 test, shown failing on a version with the request outside the `try`.
+
+**Released as v1.3.1 on 2026-12-18** with Lasse's go: tag on `7133804` (CI run 50300945264 green), release run
+50302721393 green, the published zip compared with the tagged source and equal. The check on the Esoo shop (a `daily`
+row shortly after 04:00) was still open when this was written.
