@@ -73,7 +73,7 @@ In `pushRange()`, everything from reading the orders up to and including the req
 
 `recordAttempt()` itself stays outside the `try`: an error there is not a crashed push.
 
-### 3.3 Copy (needs Lasse's approval before the release, OPEN-1)
+### 3.3 Copy (approved by Lasse 2026-12-18, OPEN-1 closed)
 
 | English (source) | Dutch (nl_NL) |
 |---|---|
@@ -105,7 +105,7 @@ the NUL byte is used, because PHP puts the path behind it. A class in a namespac
 | S4 | Already due at 20:20, now 20:25; or at 04:00 in the future | nothing changes | unit |
 | S5 | A retry is planned while the push is moved | the retry stays | unit |
 | S6 | The real Action Scheduler runs an **overdue** daily push (an action that runs early keeps its planned time, so an early run would pass with the old code too). The check first shows the old interval drifting | the **next** one is planned at 04:00 shop time, not 24 hours after the run; the same after a drifted recurring action is repaired through `action_scheduler_ensure_recurring_actions` | wp-env |
-| S7 | An error with personal data in its message is thrown while the push is built | one failed row, kind and window right, message names class, file and line; nothing of the error's message in the whole stored status; first retry at +5 min; an anonymous error class brings no path. The error comes from a product double in `$GLOBALS['lusc_test_products']` | unit |
+| S7 | An error with personal data in its message is thrown while the push is built | one failed row, kind and window right, message names class, file and line; nothing of the error's message in the whole stored status; first retry at +5 min; an anonymous error class brings no path; an error during the request itself is caught too (added after the audit). The error comes from a product double in `$GLOBALS['lusc_test_products']` | unit |
 | S8 | The same in WordPress, through the real Action Scheduler (`process_action`) | the action ends as `complete`; the row is there; a retry is planned; after the error is gone the next push is `ok` and the failures count is 0 | wp-env |
 | S9 | The Dutch text | the compiled `.mo` returns it | wp-env |
 | S10 | The clock changes (2027-03-28 and 2027-10-31) | moved to 04:00 of that day with the new UTC hour; one extra push in autumn, none in spring | unit |
@@ -149,8 +149,10 @@ update is the make-up push of step 6. No "Push history" needed.
 
 ## 7. Open items
 
-- **OPEN-1:** Lasse approves the text of §3.3, before the release.
+- **OPEN-1 (closed 2026-12-18):** Lasse approved the text of §3.3 as written.
 
 ## 8. As built
 
-Filled in at the release.
+**F2 closed 2026-12-18.** Commit `03107c4`; CI run 50300065628 green on WordPress 7.2 + WooCommerce 11.4.1 (S6, S8, S9 and
+`PHASEF2 OK` in its log); S2 and S7 shown failing first. Opus audit: no blocker; its one test gap (an error during the
+request itself) is closed with one more S7 test, shown failing on a version with the request outside the `try`.

@@ -263,6 +263,21 @@ final class SchedulerTest extends TestCase {
 		$this->assertStringNotContainsString( "\0", $message );
 	}
 
+	public function test_s7_a_crash_during_the_request_itself_is_logged_too(): void {
+		$GLOBALS['lusc_http_response'] = new class() {
+			public function get_error_message(): string {
+				throw new \TypeError( 'x' );
+			}
+		};
+
+		$this->scheduler()->handleDaily();
+
+		$status = ( new StatusStore() )->read();
+		$this->assertCount( 1, $status['log'] );
+		$this->assertStringStartsWith( 'The push crashed (TypeError in ', $status['log'][0]['message'] );
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_RETRY ) );
+	}
+
 	public function test_s11_a_crashed_history_chunk_gets_a_row_and_the_chain_goes_on(): void {
 		$this->seedOldestOrder( '2025-01-15 12:00:00' );
 		self::crashWith( new \TypeError( 'x' ) );

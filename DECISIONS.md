@@ -419,3 +419,11 @@ Trigger types:
   6. New rows S10 (clock changes) and S11 (a crashed history chunk); a half-hour time zone in S1.
 - **Rationale:** each one was a check that proved nothing, or a sentence that was not true.
 - **Touches:** `plugin/specs/09-push-time-and-crash-reason.md`, `plugin/includes/Scheduler.php`, the F2 tests
+
+## 2026-12-18 · specs/09 OPEN-1: copy approved as written
+
+- **Type:** gap
+- **Trigger:** specs/09 §3.3: the line a shop sees when a push crashes needed Lasse's approval.
+- **Decision:** Lasse, 2026-12-18: approved as written (he was shown the Dutch text).
+- **Rationale:** screen text is the product owner's call.
+- **Touches:** `plugin/specs/09-push-time-and-crash-reason.md` §3.3, §7
