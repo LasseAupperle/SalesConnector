@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 11.0
 WC tested up to: 11.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,11 @@ Aggregates WooCommerce sales per month and pushes them to Launch Hub. No custome
 Internal Launch Up plugin installed on every creator WooCommerce shop. It aggregates sales per month (per parent product, ex VAT, net of refunds) and pushes them to Launch Hub's sales-ingest endpoint. It deliberately knows nothing about profit prices, contracts, or creators, and no customer data ever leaves the shop — only per-product quantities, revenue totals, and the shop name.
 
 == Changelog ==
+
+= 1.3.1 =
+* Fixed: the nightly push stays at 04:00. It was planned 24 hours after the last one ran, so it moved a little later every day. A shop that has moved goes back by itself; that can add one extra push right after the update.
+* Fixed: when a push crashes, the status log now shows where, the push is tried again, and repeated failures show the notice. Before, nothing appeared at all.
+* Tested with WordPress 7.2 and WooCommerce 11.4.
 
 = 1.3.0 =
 * Fixed: a refund made in this month or the two months before stopped the whole push, because WooCommerce returned the refund as if it were an order. Nothing was sent and the status log did not say why. After updating, press "Push history" once on every shop: an older month can have stayed incomplete without any sign.
