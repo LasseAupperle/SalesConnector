@@ -101,14 +101,181 @@ final class SchedulerTest extends TestCase {
 
 		$daily = array_values( array_filter( $GLOBALS['lusc_test_actions'], fn ( $a ) => Scheduler::HOOK_DAILY === $a['hook'] ) );
 		$this->assertCount( 1, $daily, 'self-healing check must not double-schedule' );
-		$this->assertSame( 'recurring', $daily[0]['type'] );
-		$this->assertSame( DAY_IN_SECONDS, $daily[0]['interval'] );
+		$this->assertSame( 'cron', $daily[0]['type'], 'an interval would drift with every late run (specs/09)' );
+		$this->assertSame( '0 2 * * *', $daily[0]['pattern'], '04:00 in Amsterdam in summer, in UTC' );
+		$this->assertTrue( $daily[0]['unique'], 'two requests at once must not plan it twice' );
 		$this->assertSame( 'lusc', $daily[0]['group'] );
 		$this->assertSame(
 			self::at( '2026-07-16 04:00:00' )->getTimestamp(),
 			$daily[0]['timestamp'],
 			'first run must be the next 04:00 shop time'
 		);
+	}
+
+	// --- The push stays at 04:00 (specs/09 §3.1) ------------------------------
+
+	/**
+	 * Plan a daily push the way v1.3.0 and older did: an interval that has drifted.
+	 */
+	private function planDrifted( string $datetime ): void {
+		as_schedule_recurring_action( self::at( $datetime )->getTimestamp(), DAY_IN_SECONDS, Scheduler::HOOK_DAILY, [], Scheduler::GROUP );
+	}
+
+	/**
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function planned( string $hook ): array {
+		return array_values( array_filter( $GLOBALS['lusc_test_actions'], fn ( $a ) => $hook === $a['hook'] ) );
+	}
+
+	public function test_s1_daily_cron_is_0400_shop_time_in_utc_in_summer_and_winter(): void {
+		$this->assertSame( '0 2 * * *', Scheduler::dailyCron( self::at( '2026-07-16 04:00:00' ) ) );
+		$this->assertSame( '0 3 * * *', Scheduler::dailyCron( self::at( '2026-12-19 04:00:00' ) ) );
+		$this->assertSame( '30 22 * * *', Scheduler::dailyCron( new \DateTimeImmutable( '2026-12-19 04:00:00', new \DateTimeZone( 'Asia/Kolkata' ) ) ) );
+	}
+
+	public function test_s2_a_drifted_push_later_today_moves_to_0400_and_is_made_up_for_now(): void {
+		$this->planDrifted( '2026-07-15 20:20:00' ); // Now is 10:00.
+
+		$this->scheduler()->ensureScheduled();
+
+		$daily = self::planned( Scheduler::HOOK_DAILY );
+		$this->assertCount( 1, $daily, 'the drifted push must be replaced, not joined' );
+		$this->assertSame( self::at( '2026-07-16 04:00:00' )->getTimestamp(), $daily[0]['timestamp'] );
+		$this->assertSame( 'cron', $daily[0]['type'] );
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_PUSH_NOW ), 'the cancelled run was earlier, so one push goes out now' );
+
+		// A second check finds 04:00 and leaves everything alone.
+		$this->scheduler()->ensureScheduled();
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_DAILY ) );
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_PUSH_NOW ) );
+	}
+
+	public function test_s3_a_drifted_push_after_the_next_0400_moves_without_an_extra_push(): void {
+		$this->now = self::at( '2026-07-15 21:00:00' )->getTimestamp();
+		$this->planDrifted( '2026-07-16 20:20:00' );
+
+		$this->scheduler()->ensureScheduled();
+
+		$daily = self::planned( Scheduler::HOOK_DAILY );
+		$this->assertCount( 1, $daily );
+		$this->assertSame( self::at( '2026-07-16 04:00:00' )->getTimestamp(), $daily[0]['timestamp'] );
+		$this->assertSame( [], self::planned( Scheduler::HOOK_PUSH_NOW ) );
+	}
+
+	public function test_s4_a_push_that_is_due_or_already_at_0400_is_left_alone(): void {
+		$this->now = self::at( '2026-07-15 20:25:00' )->getTimestamp();
+		$this->planDrifted( '2026-07-15 20:20:00' );
+		$before = $GLOBALS['lusc_test_actions'];
+		$this->scheduler()->ensureScheduled();
+		$this->assertSame( $before, $GLOBALS['lusc_test_actions'], 'a due push must run, not move' );
+
+		lusc_test_reset_actions();
+		$this->planDrifted( '2026-07-16 04:00:00' );
+		$before = $GLOBALS['lusc_test_actions'];
+		$this->scheduler()->ensureScheduled();
+		$this->assertSame( $before, $GLOBALS['lusc_test_actions'], '04:00 is already right' );
+	}
+
+	public function test_s5_moving_the_push_keeps_a_planned_retry(): void {
+		as_schedule_single_action( $this->now + 300, Scheduler::HOOK_RETRY, [ 'kind' => 'daily', 'attempt' => 2 ], Scheduler::GROUP );
+		$this->planDrifted( '2026-07-15 20:20:00' );
+
+		$this->scheduler()->ensureScheduled();
+
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_RETRY ) );
+	}
+
+	public function test_s10_the_push_follows_summer_and_winter_time(): void {
+		// Spring: planned at the winter hour, 03:00 UTC, which is 05:00 from that night on.
+		$this->now = self::at( '2027-03-27 10:00:00' )->getTimestamp();
+		as_schedule_cron_action( ( new \DateTimeImmutable( '2027-03-28 03:00:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp(), '0 3 * * *', Scheduler::HOOK_DAILY, [], Scheduler::GROUP );
+		$this->scheduler()->ensureScheduled();
+		$daily = self::planned( Scheduler::HOOK_DAILY );
+		$this->assertCount( 1, $daily );
+		$this->assertSame( '0 2 * * *', $daily[0]['pattern'] );
+		$this->assertSame( self::at( '2027-03-28 04:00:00' )->getTimestamp(), $daily[0]['timestamp'] );
+		$this->assertSame( [], self::planned( Scheduler::HOOK_PUSH_NOW ) );
+
+		// Autumn: planned at the summer hour, 02:00 UTC, which is 03:00 from that night on.
+		lusc_test_reset_actions();
+		$this->now = self::at( '2027-10-30 10:00:00' )->getTimestamp();
+		as_schedule_cron_action( ( new \DateTimeImmutable( '2027-10-31 02:00:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp(), '0 2 * * *', Scheduler::HOOK_DAILY, [], Scheduler::GROUP );
+		$this->scheduler()->ensureScheduled();
+		$daily = self::planned( Scheduler::HOOK_DAILY );
+		$this->assertCount( 1, $daily );
+		$this->assertSame( '0 3 * * *', $daily[0]['pattern'] );
+		$this->assertSame( self::at( '2027-10-31 04:00:00' )->getTimestamp(), $daily[0]['timestamp'] );
+		$this->assertCount( 1, self::planned( Scheduler::HOOK_PUSH_NOW ), 'one extra push a year is accepted (specs/09 §3.1)' );
+	}
+
+	// --- A crash is a failed push (specs/09 §3.2) -----------------------------
+
+	/**
+	 * Make the next push crash: the catalogue read meets this product. Reset by lusc_test_reset_actions().
+	 */
+	private static function crashWith( \Throwable $error ): void {
+		$GLOBALS['lusc_test_products'] = [
+			new class( $error ) {
+				public function __construct( private \Throwable $error ) {}
+
+				public function get_id(): int {
+					throw $this->error;
+				}
+			},
+		];
+	}
+
+	public function test_s7_a_crash_is_logged_without_the_errors_own_message_and_retried(): void {
+		self::crashWith( new \TypeError( 'customer jan@example.test in /var/www/secret/path' ) );
+
+		$this->scheduler()->handleDaily();
+
+		$status = ( new StatusStore() )->read();
+		$this->assertSame( 'failed', $status['last_result'] );
+		$this->assertSame( 1, $status['consecutive_failures'] );
+		$this->assertCount( 1, $status['log'] );
+		$row = $status['log'][0];
+		$this->assertSame( 'daily', $row['kind'] );
+		$this->assertSame( '2026-05…2026-07', $row['window'] );
+		$this->assertSame( 0, $row['periods'] );
+		$this->assertNull( $row['http'] );
+		$this->assertMatchesRegularExpression( '/^The push crashed \\(TypeError in SchedulerTest\\.php:[0-9]+\\)\\. Send this line to Launch Up\\.$/', $row['message'] );
+
+		$stored = (string) json_encode( $status, JSON_UNESCAPED_SLASHES );
+		$this->assertStringNotContainsString( 'jan@example.test', $stored, 'an error message can hold customer data' );
+		$this->assertStringNotContainsString( '/', $row['message'], 'a file name, never a path' );
+
+		$retries = self::planned( Scheduler::HOOK_RETRY );
+		$this->assertCount( 1, $retries );
+		$this->assertSame( $this->now + 300, $retries[0]['timestamp'] );
+	}
+
+	public function test_s7_an_anonymous_error_class_does_not_put_its_path_in_the_log(): void {
+		// PHP names it "RuntimeException@anonymous", a NUL byte, and then the full path of the file.
+		self::crashWith( new class( 'secret' ) extends \RuntimeException {} );
+
+		$this->scheduler()->handleDaily();
+
+		$message = ( new StatusStore() )->read()['log'][0]['message'];
+		$this->assertStringStartsWith( 'The push crashed (RuntimeException@anonymous in SchedulerTest.php:', $message );
+		$this->assertStringNotContainsString( '/', $message );
+		$this->assertStringNotContainsString( "\0", $message );
+	}
+
+	public function test_s11_a_crashed_history_chunk_gets_a_row_and_the_chain_goes_on(): void {
+		$this->seedOldestOrder( '2025-01-15 12:00:00' );
+		self::crashWith( new \TypeError( 'x' ) );
+
+		$this->scheduler()->handleBackfillChunk( 0, 6 );
+
+		$row = ( new StatusStore() )->read()['log'][0];
+		$this->assertSame( 'backfill', $row['kind'] );
+		$this->assertSame( '2025-01…2025-06', $row['window'] );
+		$this->assertStringStartsWith( 'The push crashed (TypeError in ', $row['message'] );
+		$next = self::planned( Scheduler::HOOK_BACKFILL );
+		$this->assertCount( 1, $next );
+		$this->assertSame( 6, $next[0]['args']['offset_months'] );
 	}
 
 	public function test_unschedule_all_clears_the_group(): void {

@@ -381,3 +381,41 @@ Trigger types:
   ordinary update.
 - **Touches:** `.wp-env.json`, `.github/workflows/ci.yml`, `.github/workflows/gate6.yml`, `plugin/readme.txt`,
   `plugin/launchup-sales-connector.php` (header line only), `plugin/CLAUDE.md`, `README.md`
+
+## 2026-12-18 · specs/09: the push time and the crash reason
+
+- **Type:** contradiction
+- **Trigger:** Lasse asked for both follow-ups of "v1.3.0 released" (same date) to be built right away, in the same
+  session. specs/02 §2 says the daily push is a recurring action with a fixed interval and calls the drift at most
+  an hour; on a live shop it was sixteen hours.
+- **Decision:**
+  1. The daily push becomes a cron action (planned from the clock), no longer an interval (planned from the last
+     run). Action Scheduler reads the expression in UTC, so the plugin re-plans it when the shop's clock changes.
+  2. A push planned at another time is moved, also without anybody opening wp-admin, through Action Scheduler's
+     own daily hook `action_scheduler_ensure_recurring_actions`. If the run it replaces was earlier, one push goes
+     out at once.
+  3. A crash while building a push is recorded as a failed push and follows the retry ladder. The log gets the
+     error's class, file name and line, never its message: a message can hold customer data.
+  4. **Test edit, named:** `test_ensure_scheduled_registers_daily_at_next_four_am_once` expected type `recurring`
+     and an interval. That is the mechanism being replaced, so it now expects `cron` and the pattern; what it
+     promises (the next 04:00, planned once, right group) is unchanged.
+- **Rationale:** the settings screen promises 04:00, and the refund bug stayed hidden because a crash left no row.
+- **Touches:** `plugin/specs/09-push-time-and-crash-reason.md`, `plugin/specs/02-push-scheduler-backfill.md`,
+  `plugin/includes/Scheduler.php`, tests and CI as listed in specs/09 §4
+
+## 2026-12-18 · specs/09: review of v0.1.0
+
+- **Type:** contradiction
+- **Trigger:** a fresh Opus review: no blockers, 5 gaps, 8 minor. The claims were checked in the Action Scheduler
+  source before they were applied.
+- **Decision:** applied in v0.2.0:
+  1. The WordPress check could pass on the old code: Action Scheduler keeps the planned date of an action that
+     runs early (`ActionScheduler_Abstract_Schedule::get_next()`). S6 now runs an overdue action, and first shows
+     the old interval drifting.
+  2. The push is planned as unique, so two admin requests at once cannot plan it twice.
+  3. "Already right" compares the moment itself, not the clock time.
+  4. The text no longer claims that a crash in the oldest-order lookup is logged.
+  5. An anonymous error class would have put a full path in the log; only the part before the NUL byte is used.
+  6. New rows S10 (clock changes) and S11 (a crashed history chunk); a half-hour time zone in S1.
+- **Rationale:** each one was a check that proved nothing, or a sentence that was not true.
+- **Touches:** `plugin/specs/09-push-time-and-crash-reason.md`, `plugin/includes/Scheduler.php`, the F2 tests

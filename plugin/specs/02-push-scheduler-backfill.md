@@ -13,11 +13,11 @@
 
 ## 2. Scheduler (`includes/Scheduler.php`, Action Scheduler)
 
-- **Recurring daily push** `lusc_daily_push`: registered on activation (and self-healing check on `admin_init` if missing), next run at 04:00 in `wp_timezone()`, interval DAY_IN_SECONDS, group `lusc`. DST note: a fixed day interval drifts ±1 h across DST switches — acceptable (the job is idempotent and time-uncritical); do not over-engineer this.
+- **Recurring daily push** `lusc_daily_push`: registered on activation (and self-healing check on `admin_init` if missing), next run at 04:00 in `wp_timezone()`, group `lusc`. **Amended by `specs/09`:** a cron action, planned from the clock, and moved back to 04:00 when it is planned at another time. It was a fixed day interval, which is counted from the last run and drifted by hours.
   Handler: window = first day of (current month − 2) 00:00 → now; run OrderSource → PeriodAggregator → PushClient with the resulting ≤3 month periods; store result.
 - **Manual push** `lusc_push_now`: single async action enqueued by the settings button; same handler (window-only by design; full history = re-run the backfill).
 - **Backfill** `lusc_backfill_chunk(offsetMonths, chunkSize=6)`: chain of single actions. Start point: settings button (specs/03) determines the oldest counted order via `wc_get_orders(OrderSource::countedOrderQuery() + ['limit'=>1,'orderby'=>'date','order'=>'ASC'])`; chunks of 6 months are scheduled oldest→newest, each chunk aggregates+pushes its months, then schedules the next chunk until reaching the rolling window (which the daily job owns). Re-running backfill is safe (idempotent upserts on the Hub) and doubles as the **full re-sync** for months outside the rolling window (e.g. a refund on an order older than two months).
-- **Retries**: on push failure the handler schedules a retry single action (+5 min, then +30 min, then +2 h; attempt counter in args). After the 3rd failed retry, mark run failed in StatusStore (feeds the admin notice in specs/03) and stop — the next daily run tries fresh.
+- **Retries**: on push failure (a crash while building the push included, `specs/09` §3.2) the handler schedules a retry single action (+5 min, then +30 min, then +2 h; attempt counter in args). After the 3rd failed retry, mark run failed in StatusStore (feeds the admin notice in specs/03) and stop — the next daily run tries fresh.
 - Timeouts: chunk work stays under typical PHP limits by paging; if a single month exceeds 5k orders, aggregate in-place per page (aggregator accepts iterables, so this is free).
 
 ## 3. PushClient (`includes/PushClient.php`)

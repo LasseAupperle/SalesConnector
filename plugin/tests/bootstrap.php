@@ -223,6 +223,7 @@ function lusc_test_reset_actions(): void {
 	$GLOBALS['lusc_test_orders']  = array();
 
 	$GLOBALS['lusc_test_order_queries'] = array();
+	$GLOBALS['lusc_test_products']      = array();
 }
 
 if ( ! function_exists( 'wp_timezone' ) ) {
@@ -269,6 +270,23 @@ if ( ! function_exists( 'as_schedule_recurring_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'as_schedule_cron_action' ) ) {
+	/**
+	 * Cron-action stub: the timestamp is the first run, the pattern is read in UTC by the real one.
+	 *
+	 * @param int                  $timestamp First run.
+	 * @param string               $pattern   Cron expression.
+	 * @param string               $hook      Hook name.
+	 * @param array<string, mixed> $args      Args.
+	 * @param string               $group     Group.
+	 * @param bool                 $unique    Refuse when the hook is already planned in this group.
+	 */
+	function as_schedule_cron_action( int $timestamp, string $pattern, string $hook, array $args = array(), string $group = '', bool $unique = false ): int {
+		$GLOBALS['lusc_test_actions'][] = compact( 'timestamp', 'pattern', 'hook', 'args', 'group', 'unique' ) + array( 'type' => 'cron' );
+		return count( $GLOBALS['lusc_test_actions'] );
+	}
+}
+
 if ( ! function_exists( 'as_schedule_single_action' ) ) {
 	/**
 	 * Single-action stub.
@@ -310,7 +328,7 @@ if ( ! function_exists( 'as_unschedule_all_actions' ) ) {
 		$GLOBALS['lusc_test_actions'] = array_values(
 			array_filter(
 				$GLOBALS['lusc_test_actions'],
-				static fn ( array $action ): bool => $action['group'] !== $group
+				static fn ( array $action ): bool => $action['group'] !== $group || ( '' !== $hook && $action['hook'] !== $hook )
 			)
 		);
 	}

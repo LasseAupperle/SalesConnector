@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace LaunchUp\SalesConnector;
 
+use LaunchUp\SalesConnector\Dto\PushResult;
+
 /**
  * Owns every background job. Time-dependent logic is pure and clock-injected
  * so the window/chunk math is unit-testable without WordPress.
@@ -58,26 +60,56 @@ final class Scheduler {
 		add_action( self::HOOK_RETRY, array( $this, 'handleRetry' ), 10, 2 );
 		add_action( self::HOOK_BACKFILL, array( $this, 'handleBackfillChunk' ), 10, 2 );
 		add_action( 'admin_init', array( $this, 'ensureScheduled' ) );
+		// Action Scheduler's own daily check, so a shop nobody logs in to corrects itself too.
+		add_action( 'action_scheduler_ensure_recurring_actions', array( $this, 'ensureScheduled' ) );
 	}
 
 	/**
-	 * Schedule the recurring daily push at 04:00 shop time if missing
-	 * (activation + self-healing check, specs/02 §2).
+	 * Plan the daily push at 04:00 shop time if it is missing or planned at another time
+	 * (activation + self-healing check, specs/02 §2, specs/09 §3.1).
+	 *
+	 * A cron action, not an interval: an interval is counted from the moment the last push RAN, so
+	 * every late run moves all the next ones. One shop had drifted from 04:00 to 20:20.
 	 */
 	public function ensureScheduled(): void {
 		if ( ! function_exists( 'as_next_scheduled_action' ) ) {
 			return; // Action Scheduler not loaded (WooCommerce inactive).
 		}
-		if ( false !== as_next_scheduled_action( self::HOOK_DAILY, null, self::GROUP ) ) {
-			return;
+
+		$now     = $this->now();
+		$planned = as_next_scheduled_action( self::HOOK_DAILY, null, self::GROUP );
+		if ( true === $planned ) {
+			return; // Running at this moment.
 		}
-		as_schedule_recurring_action(
-			self::nextFourAm( $this->now() )->getTimestamp(),
-			DAY_IN_SECONDS,
-			self::HOOK_DAILY,
-			array(),
-			self::GROUP
-		);
+
+		$target = self::nextFourAm( $now );
+		if ( false !== $planned ) {
+			if ( $planned <= $now->getTimestamp() ) {
+				return; // Due: let it run first.
+			}
+			if ( $target->getTimestamp() === $planned ) {
+				return;
+			}
+			as_unschedule_all_actions( self::HOOK_DAILY, array(), self::GROUP );
+			if ( $planned < $target->getTimestamp() ) {
+				// The run just cancelled was earlier than the new one: no shop waits longer for it.
+				self::enqueuePushNow();
+			}
+		}
+
+		// Unique (the last argument): two admin requests at the same moment must not plan it twice.
+		as_schedule_cron_action( $target->getTimestamp(), self::dailyCron( $target ), self::HOOK_DAILY, array(), self::GROUP, true );
+	}
+
+	/**
+	 * Cron expression for a daily run at the time of $firstRun. Action Scheduler reads it in UTC, so
+	 * it differs between summer and winter; ensureScheduled() re-plans when the shop's clock changes.
+	 *
+	 * @param \DateTimeImmutable $firstRun The first planned run.
+	 */
+	public static function dailyCron( \DateTimeImmutable $firstRun ): string {
+		$utc = $firstRun->setTimezone( new \DateTimeZone( 'UTC' ) );
+		return sprintf( '%d %d * * *', (int) $utc->format( 'i' ), (int) $utc->format( 'G' ) );
 	}
 
 	/**
@@ -207,48 +239,74 @@ final class Scheduler {
 	/**
 	 * Aggregate and push all months intersecting [start, endExclusive).
 	 *
+	 * An error on the way is a failed push, not a vanished one: it gets a row in the status log and
+	 * the retry ladder of any other failure (specs/09 §3.2).
+	 *
 	 * @param \DateTimeImmutable $start        Window start (inclusive).
 	 * @param \DateTimeImmutable $endExclusive Window end (exclusive).
 	 * @param string             $kind         Status-log kind.
 	 * @return bool Whether the push succeeded.
 	 */
 	private function pushRange( \DateTimeImmutable $start, \DateTimeImmutable $endExclusive, string $kind ): bool {
-		$store  = new StatusStore();
-		$source = new OrderSource();
+		$end     = $endExclusive->modify( '-1 second' );
+		$periods = 0;
+		$notes   = array();
 
-		$end        = $endExclusive->modify( '-1 second' );
-		$aggregates = ( new PeriodAggregator() )->aggregate( $source->ordersForWindow( $start, $end ) );
+		try {
+			$aggregates = ( new PeriodAggregator() )->aggregate( ( new OrderSource() )->ordersForWindow( $start, $end ) );
 
-		/*
-		 * The catalogue rides along on EVERY push, including each backfill chunk (specs/06 §2).
-		 *
-		 * Repetitive, and deliberately so. Sending it only on the nightly push would mean a shop
-		 * that was just connected — where somebody clicks "Push history" and then waits to price
-		 * things — gets no products in Launch Hub until the next night, which defeats the reason
-		 * the catalogue exists. Launch Hub upserts, so a repeat costs nothing but a few kilobytes,
-		 * and the product list is never more than one push stale.
-		 */
-		$catalogue = new CatalogueSource();
-		$products  = $catalogue->products();
+			/*
+			 * The catalogue rides along on EVERY push, including each backfill chunk (specs/06 §2).
+			 *
+			 * Repetitive, and deliberately so. Sending it only on the nightly push would mean a shop
+			 * that was just connected — where somebody clicks "Push history" and then waits to price
+			 * things — gets no products in Launch Hub until the next night, which defeats the reason
+			 * the catalogue exists. Launch Hub upserts, so a repeat costs nothing but a few kilobytes,
+			 * and the product list is never more than one push stale.
+			 */
+			$catalogue = new CatalogueSource();
+			$products  = $catalogue->products();
 
-		$payload = PayloadBuilder::build(
-			site_url(),
-			get_bloginfo( 'name' ),
-			PushClient::resolveApiKey(),
-			$aggregates,
-			$products
-		);
+			$payload = PayloadBuilder::build(
+				site_url(),
+				get_bloginfo( 'name' ),
+				PushClient::resolveApiKey(),
+				$aggregates,
+				$products
+			);
 
-		$result = ( new PushClient() )->push( $payload );
-		$store->recordAttempt(
+			$result  = ( new PushClient() )->push( $payload );
+			$periods = count( $aggregates );
+			$notes   = $catalogue->notes();
+		} catch ( \Throwable $error ) {
+			$result = new PushResult( false, null, null, false, null, self::crashMessage( $error ), array() );
+		}
+
+		( new StatusStore() )->recordAttempt(
 			$kind,
 			$start->format( 'Y-m' ) . '…' . $end->format( 'Y-m' ),
-			count( $aggregates ),
+			$periods,
 			$result,
-			$catalogue->notes()
+			$notes
 		);
 
 		return $result->ok;
+	}
+
+	/**
+	 * The status-log line for a crashed push: the error's class, file name and line.
+	 *
+	 * NEVER its message: an error message can quote an order, and no customer data goes into a log.
+	 *
+	 * @param \Throwable $error What was thrown.
+	 */
+	private static function crashMessage( \Throwable $error ): string {
+		// An anonymous class carries a NUL byte and its full path after its name.
+		$class = explode( "\0", get_class( $error ) )[0];
+		$where = sprintf( '%s in %s:%d', $class, basename( $error->getFile() ), $error->getLine() );
+
+		/* translators: %s: error class, file name and line, e.g. "TypeError in OrderSource.php:71". */
+		return sprintf( __( 'The push crashed (%s). Send this line to Launch Up.', 'launchup-sales-connector' ), $where );
 	}
 
 	/**

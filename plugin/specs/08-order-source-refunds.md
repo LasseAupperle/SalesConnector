@@ -198,7 +198,7 @@ None new. A wrong record type still fails loudly.
 ## 8. Open items
 
 - **Follow-up, not in F1:** a push that crashes leaves no trace in the status log and no admin notice (§1).
-  Proposed as its own small spec after v1.3.0. Lasse decides.
+  Proposed as its own small spec after v1.3.0. Lasse decides. **Closed 2026-12-18: `specs/09`.**
 
 ## 9. As built
 

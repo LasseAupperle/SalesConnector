@@ -216,3 +216,7 @@ msgstr "Verbinding werkt! Klik één keer op \"Historie pushen\" om alle bestaan
 #: includes/PushClient.php
 msgid "Unexpected answer from this address — is the ingest URL correct?"
 msgstr "Onverwacht antwoord van dit adres — klopt de ingest-URL?"
+
+#: includes/Scheduler.php
+msgid "The push crashed (%s). Send this line to Launch Up."
+msgstr "De push is gecrasht (%s). Stuur deze regel naar Launch Up."
